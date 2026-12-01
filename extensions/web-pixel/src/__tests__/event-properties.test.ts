@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { calculateCampaignParams } from '../campaign-params';
-import { buildEventProperties, stripNulls } from '../event-properties';
+import { buildEventProperties, redactElementValue, stripNulls } from '../event-properties';
 
 const BOOT_URL = 'https://lightinderm.com/pages/rentree-2026?utm_source=Klaviyo&utm_medium=campaign';
 
@@ -97,5 +97,17 @@ describe('buildEventProperties', () => {
   it('preserves base properties', () => {
     const props = build();
     expect(props).toMatchObject(base);
+  });
+});
+
+describe('redactElementValue', () => {
+  const element = { id: 'email', name: 'contact[email]', type: 'email', tagName: 'INPUT', value: 'jane@example.com' };
+
+  it('drops the typed value when anonymous, keeps name/type/id', () => {
+    expect(redactElementValue(element, true)).toEqual({ id: 'email', name: 'contact[email]', type: 'email', tagName: 'INPUT' });
+  });
+
+  it('returns the element untouched for identified visitors', () => {
+    expect(redactElementValue(element, false)).toBe(element);
   });
 });

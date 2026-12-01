@@ -6,7 +6,7 @@ import { extractEventUUID } from './validate-uuid';
 import { isNumber } from './type-utils';
 import type { WebPixelEventsSettings } from '../../../common/dto/web-pixel-events-settings.dto';
 import { calculateCampaignParams } from './campaign-params';
-import { buildEventProperties } from './event-properties';
+import { buildEventProperties, redactElementValue } from './event-properties';
 import { shouldIdentifyCustomer, shouldIdentifyTypedEmail } from './identity';
 import { UAParser } from 'ua-parser-js';
 import { getSearchEngine } from './utils';
@@ -515,7 +515,8 @@ register(async (extensionApi) => {
             }),
           },
           client_id: event.clientId,
-          ...event.data.element as any,
+          // `value` is user input (PII on form fields): dropped when anonymous
+          ...redactElementValue(event.data.element as any, anonymous),
           ...resolveEventEcommerceSpecBody(event)
         }, {
           ...(uuid ? { uuid: uuid } : {}),
@@ -709,8 +710,9 @@ register(async (extensionApi) => {
           purchasingCompany: null,
         }),
         client_id: event.clientId,
-        form: event.data.element.elements as any,
-        form_body: formBody as any,
+        // field values are user input (PII): kept only for identified visitors, names/types/ids always
+        form: event.data.element.elements.map((el) => redactElementValue(el, anonymous)) as any,
+        ...(anonymous == false && { form_body: formBody as any }),
         action: event.data.element.action as any,
         ...(identifyByEmail && {
             $set: {

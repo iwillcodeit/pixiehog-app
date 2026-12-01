@@ -1,6 +1,6 @@
 # nuances-posthog (PixieHog fork)
 
-## web-pixel 1.1.0 — 2026-09-29
+## web-pixel 1.1.0 — 2026-12-01
 
 Attribution fix. `$lib_version` is `1.1.0` on every event sent by this build.
 
@@ -11,8 +11,13 @@ Attribution fix. `$lib_version` is `1.1.0` on every event sent by this build.
 - **An email typed at checkout or in a form identifies guests only**: a logged-in customer keeps their account identity (previously a different typed email took over the identity and received the account's details).
 - **`$set` is limited to customer fields**, with nulls stripped (an absent `phone` / `lastName` no longer clobbers an existing person property). Browser / URL / UTM person properties are lifted by PostHog ingestion from event properties on every event, which is fresher than the previous boot-time snapshot.
 - The pixel now merges into the shared posthog-js localStorage blob when writing `distinct_id` instead of replacing it (kept: `$sesid`, `$initial_person_info`, …). The full wipe on consent withdrawal (`resetPosthog`) is unchanged and intentional.
+- **Typed input is not sent for anonymous visitors**: `input_*` / `clicked` events drop `element.value`, and `form_submitted` drops every field value and `form_body` (field names, types and ids are kept).
 - **New `is_first_order` property on `Order Completed`** (web pixel): Shopify's `checkout.order.customer.isFirstOrder` surfaced top-level (it was only reachable nested under `order.customer`, invisible to PostHog filters/cohorts/experiment metrics), `null` when Shopify does not provide it.
-- Tooling: vitest test harness (`pnpm test`), 32 unit tests on `campaign-params.ts` / `event-properties.ts` / `identity.ts` / ecommerce-spec and server `Order Completed` mappers.
+- Tooling: vitest test harness (`pnpm test`), 34 unit tests on `campaign-params.ts` / `event-properties.ts` / `identity.ts` / ecommerce-spec and server `Order Completed` mappers.
+
+## app config — 2026-12-01
+
+- **`[network_access]` declared** in `shopify.app.toml` (required by Shopify for apps with a theme app extension): `allowed_sources` = the posthog-js embed's `api_host` (`https://ph-shop.lightinderm.com`, PostHog managed proxy) and `ui_host` (`https://eu.posthog.com`, toolbar).
 
 ## server app — 2026-09-29
 

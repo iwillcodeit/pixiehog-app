@@ -58,3 +58,20 @@ export function buildEventProperties(args: BuildEventPropertiesArgs): Record<str
   }
   return properties;
 }
+
+/** Shape of `event.data.element` for `input_*` / `clicked` and of `form_submitted`'s `elements[]`. */
+type ElementLike = { value?: string | null };
+
+/**
+ * Strip user-typed input from DOM element payloads when anonymous.
+ *
+ * `input_*` and `form_submitted` events carry `element.value` (and every field's value for forms) — PII
+ * (email, phone, address) whenever the element is a form field. Field names, types and ids are kept so
+ * the events remain usable for funnel analysis; identified visitors are returned as-is.
+ */
+export function redactElementValue<T extends ElementLike>(element: T, anonymous: boolean): T | Omit<T, 'value'> {
+  if (!anonymous) return element;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { value, ...rest } = element;
+  return rest;
+}
