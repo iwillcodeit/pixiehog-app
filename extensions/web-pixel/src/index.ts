@@ -223,12 +223,8 @@ register(async (extensionApi) => {
   }
   const featureFlags = await calculateFeatureFlags();
 
-  /**
-   * Whether events must be anonymised. Evaluated per event, not once at boot: under
-   * `non-anonymized-by-consent` the visitor can withdraw consent mid-page (`visitorConsentCollected`
-   * updates `customerPrivacyStatus`) and every later event must honour the new state.
-   */
-  const isAnonymous = (): boolean => {
+  const anonymous: boolean = (() =>{
+
     if(settings.data_collection_strategy == 'anonymized') {
       return true
     }
@@ -239,25 +235,7 @@ register(async (extensionApi) => {
       return  !customerPrivacyStatus.analyticsProcessingAllowed
     }
     return true
-  }
-  /** Boot-time consent state — used only for the boot-time identify below. */
-  const anonymous: boolean = isAnonymous()
-
-  /**
-   * Identify the logged-in customer by email whenever events may carry their identity. Runs at boot and
-   * before every event: consent can be granted mid-page (`visitorConsentCollected`), and without this the
-   * now non-anonymous events would attach customer fields to the anonymous UUID instead of the customer.
-   * Before events it only promotes an anonymous id (see `shouldIdentifyCustomer`).
-   */
-  async function identifyCustomer(anonymous: boolean, fromAnonymousOnly: boolean) {
-    const email = init.data.customer?.email
-    const currentDistinctId = await resolveDistinctId()
-    if (!email || !shouldIdentifyCustomer({ anonymous, email, currentDistinctId, fromAnonymousOnly })) {
-      return
-    }
-    await mergePostHogLocalStorage({ distinct_id: email })
-    await posthog.identify(email)
-  }
+  })()
 
   type ValueOf<T> = T[keyof T];
   function preprocessEvent<T extends ValueOf<StandardEvents>>(fn: (t: T, u: string | undefined, p: boolean) => void) {
@@ -270,7 +248,6 @@ register(async (extensionApi) => {
       const validateEventUUID: string | undefined = extractEventUUID(uuid);
     
       const PXHOG_ANONYMOUS_KEY = 'pxhog_anonymous_key';
-      const anonymous = isAnonymous();
 
       const localStorageAnonymous = await localStorage.getItem(PXHOG_ANONYMOUS_KEY) as 'true' | 'false' | null;
       if (localStorageAnonymous === null) {
@@ -286,8 +263,7 @@ register(async (extensionApi) => {
         localStorageAnonymous != String(anonymous)) {
         await localStorage.setItem(PXHOG_ANONYMOUS_KEY, anonymous);
       }
-      await identifyCustomer(anonymous, true);
-
+      
       fn(event, validateEventUUID, anonymous);
     };
   }
@@ -340,7 +316,8 @@ register(async (extensionApi) => {
     /** how to calculate active_feature_flags */
     //$active_feature_flags: null,
     shop: init.data.shop as any,
-    // customer fields are added per event in `buildEventProperties` (consent-dependent)
+    // Consent refused → no customer PII on events (the per-handler `customer: null` never removed these flattened keys)
+    ...(anonymous ? {} : (init.data.customer as any)),
     // this might be out of date if the store uses side-cart
     ...(init.data.cart as any),
   } as const;
@@ -379,7 +356,11 @@ register(async (extensionApi) => {
 
   const setDistinctId = (str: string) => mergePostHogLocalStorage({ distinct_id: str });
 
-  await identifyCustomer(anonymous, false)
+  const customerEmail = init.data.customer?.email
+  if (customerEmail && shouldIdentifyCustomer({ anonymous, email: customerEmail, currentDistinctId: globalDistinctId })) {
+    await setDistinctId(customerEmail)
+    await posthog.identify(customerEmail)
+  }
 
   const resolveEventEcommerceName = (name: string) => {
     if (!posthogEcommerceSpecEnabled) {
