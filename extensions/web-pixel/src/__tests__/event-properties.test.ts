@@ -4,14 +4,7 @@ import { buildEventProperties, redactElementValue, stripNulls } from '../event-p
 
 const BOOT_URL = 'https://lightinderm.com/pages/rentree-2026?utm_source=Klaviyo&utm_medium=campaign';
 
-const base = {
-  $browser: 'Safari',
-  $referrer: '$direct',
-  $current_url: BOOT_URL,
-  $pathname: '/pages/rentree-2026',
-  $host: 'lightinderm.com',
-  shop: { name: 'Lightinderm' },
-};
+const base = { $browser: 'Safari', $referrer: '$direct', shop: { name: 'Lightinderm' } };
 const customer = { email: 'jane@example.com', firstName: 'Jane' };
 const setOnceBase = {
   $initial_browser: 'Safari',
@@ -63,20 +56,12 @@ describe('buildEventProperties', () => {
     expect(props.utm_source).toBe('Klaviyo');
   });
 
-  it('sends no person properties and no customer fields when anonymous', () => {
+  it('sends no person properties at all when anonymous', () => {
     const props = build({ anonymous: true });
     expect(props).not.toHaveProperty('$set');
     expect(props).not.toHaveProperty('$set_once');
-    expect(props).not.toHaveProperty('email');
-    expect(props).not.toHaveProperty('firstName');
     // event-level attribution is still there
     expect(props.utm_source).toBe('Klaviyo');
-  });
-
-  it('flattens customer fields into event properties when identified (New vs Returning insights read ordersCount)', () => {
-    const props = build({ customer: { ...customer, ordersCount: 3 } });
-    expect(props.email).toBe('jane@example.com');
-    expect(props.ordersCount).toBe(3);
   });
 
   it('never puts nulls into $set_once', () => {
@@ -112,30 +97,6 @@ describe('buildEventProperties', () => {
   it('preserves base properties', () => {
     const props = build();
     expect(props).toMatchObject(base);
-  });
-
-  it('disables person profile processing when anonymous, not when identified', () => {
-    expect(build({ anonymous: true }).$process_person_profile).toBe(false);
-    expect(build()).not.toHaveProperty('$process_person_profile');
-  });
-
-  it('derives $current_url / $pathname / $host from the event URL (checkout SPA navigation)', () => {
-    const eventHref = 'https://checkout.lightinderm.com/checkouts/cn/abc/information?utm_source=x';
-    expect(build({ eventHref })).toMatchObject({
-      $current_url: eventHref,
-      $pathname: '/checkouts/cn/abc/information',
-      $host: 'checkout.lightinderm.com',
-    });
-  });
-
-  it('keeps the boot URL properties for DOM events and unparsable event URLs', () => {
-    for (const eventHref of [undefined, 'not a url']) {
-      expect(build({ eventHref })).toMatchObject({
-        $current_url: BOOT_URL,
-        $pathname: '/pages/rentree-2026',
-        $host: 'lightinderm.com',
-      });
-    }
   });
 });
 

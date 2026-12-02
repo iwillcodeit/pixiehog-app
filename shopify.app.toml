@@ -14,6 +14,10 @@ embedded_app_direct_api_access = true
 [access_scopes]
 scopes = "read_customer_events,read_themes,write_pixels,read_orders,read_customers,read_products"
 
+[network_access]
+# Storefront hosts used by the posthog-js app embed: api_host (PostHog managed reverse proxy) and ui_host (toolbar).
+allowed_sources = ["https://ph-shop.lightinderm.com", "https://eu.posthog.com"]
+
 [auth]
 redirect_urls = [
   "https://pixiehog-app-production.up.railway.app/auth/callback",
