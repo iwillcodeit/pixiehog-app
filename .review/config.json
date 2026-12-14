@@ -1,0 +1,23 @@
+{
+  "bots": {
+    "criticalPaths": [
+      "extensions/**", "common/dto/data-collection-stratergy.ts", "app/routes/app._index.tsx", "app/routes/api.sync-shop-config.tsx",
+      "app/common.*/mutations/web-pixel-*.ts", "app/common.*/procedures/recalculate-web-pixel.ts", "app/common.server/posthog/**",
+
+      "shopify.app*.toml", "shopify.web.toml",
+
+      "app/shopify.server.ts", "app/db.server.ts", "app/routes/auth.*", "app/routes/auth.*/**", "common/secret/**",
+
+      "prisma/**",
+
+      "app/common.server/backfill/**", "app/routes/{api,app}.backfill.tsx",
+
+      "app/routes/webhooks.*",
+
+      "Dockerfile", "**/*.env*",
+
+      "!**/*.{png,jpg,jpeg,webp,gif,svg,ico,css}", "!**/*.md", "!**/__tests__/**", "!**/*.test.ts", "!plans/**", "!public/**", "!app/types/**"
+    ],
+    "watchPaths": ["app/**", "common/**"]
+  }
+}
