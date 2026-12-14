@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+#
+# One bot pass per PR. Agents open PRs as drafts, run the local swarm review,
+# then mark them ready; that transition is the only automatic review. Fix pushes
+# do not re-trigger it. Request a re-review explicitly when one is warranted.
+language: en-US
+
+reviews:
+  profile: chill
+  high_level_summary: true
+  poem: false
+  auto_review:
+    enabled: true
+    drafts: false
+    auto_incremental_review: false
+    ignore_title_keywords:
+      - "[skip-review]"
+    labels:
+      - "!no-bot-review"
+    ignore_usernames:
+      - "dependabot[bot]"
+  path_filters:
+    - "!pnpm-lock.yaml"
+    - "!app/types/admin-*.schema.json"
+    - "!app/types/admin.generated.d.ts"
+    - "!app/types/admin.types.d.ts"
+
+chat:
+  auto_reply: false

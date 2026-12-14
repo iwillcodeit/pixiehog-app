@@ -1,0 +1,8 @@
+{
+  "autoReview": ["open"],
+  "triggerOnDrafts": false,
+  "disabledLabels": ["no-bot-review"],
+  "ignoreKeywords": "[skip-review]",
+  "excludeAuthors": ["dependabot[bot]"],
+  "ignorePatterns": "pnpm-lock.yaml\napp/types/admin-*.schema.json\napp/types/admin.generated.d.ts\napp/types/admin.types.d.ts"
+}
